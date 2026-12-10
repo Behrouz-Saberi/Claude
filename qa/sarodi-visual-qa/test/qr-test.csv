@@ -1,0 +1,3 @@
+"row","scope","source_url","printed_status","live_status","validation_note"
+"1","product_qr_source_list","http://127.0.0.1:8099/new/product/Planet","listed_not_physically_verified","not_checked",""
+"2","product_qr_source_list","http://127.0.0.1:8099/new/product/Nope","listed_not_physically_verified","not_checked",""
