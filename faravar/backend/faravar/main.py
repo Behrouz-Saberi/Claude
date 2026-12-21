@@ -18,7 +18,7 @@ log = logging.getLogger("faravar")
 def create_app() -> FastAPI:
     if len(get_settings().jwt_secret) < 32:
         raise RuntimeError("FARAVAR_JWT_SECRET must be at least 32 characters")
-    app = FastAPI(title="Faravar", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+    app = FastAPI(title="Faravar", version="0.1.0", docs_url=None, openapi_url="/api/openapi.json", redoc_url=None)
     api = APIRouter(prefix="/api/v1")
     for r in (auth, registry, processes, workflow, control, analysis):
         api.include_router(r.router)
