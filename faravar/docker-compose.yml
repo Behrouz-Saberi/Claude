@@ -1,0 +1,54 @@
+name: faravar
+
+x-build-args: &mirrors
+  IMAGE_PREFIX: ${IMAGE_PREFIX:-docker.io/library/}
+
+services:
+  db:
+    image: ${IMAGE_PREFIX:-docker.io/library/}postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: faravar
+      POSTGRES_USER: faravar_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set it in .env}
+      TZ: UTC
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U faravar_owner -d faravar -h 127.0.0.1]
+      interval: 3s
+      retries: 20
+
+  # Holds the owner password; runs once per start and exits. Also used for the `faravar` commands.
+  migrate:
+    image: faravar-api
+    build: &api-build
+      context: backend
+      args: {<<: *mirrors, PIP_INDEX_URL: "${PIP_INDEX_URL:-https://pypi.org/simple}"}
+    command: [faravar, migrate]
+    environment:
+      FARAVAR_OWNER_DSN: postgresql+psycopg://faravar_owner:${DB_OWNER_PASSWORD}@db/faravar
+      FARAVAR_APP_PASSWORD: ${DB_APP_PASSWORD:?set it in .env}
+    depends_on: {db: {condition: service_healthy}}
+
+  api:
+    image: faravar-api
+    build: *api-build
+    restart: unless-stopped
+    environment:
+      FARAVAR_APP_DSN: postgresql+psycopg://faravar_app:${DB_APP_PASSWORD}@db/faravar
+      FARAVAR_JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      FARAVAR_COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      FARAVAR_SESSION_HOURS: ${SESSION_HOURS:-8}
+    volumes: [evidence:/data/evidence]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  web:
+    image: faravar-web
+    build:
+      context: frontend
+      args: {<<: *mirrors, NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org/}"}
+    restart: unless-stopped
+    ports: ["${BIND:-127.0.0.1:8080}:80"]
+    depends_on: {api: {condition: service_healthy}}
+
+volumes: {db: {}, evidence: {}}
