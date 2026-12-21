@@ -3,6 +3,7 @@ import os
 import shutil
 import subprocess
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
@@ -16,9 +17,9 @@ def _as_postgres(*cmd: str) -> None:
     subprocess.run([*prefix, *cmd], check=True, stdout=subprocess.DEVNULL)
 
 
-@pytest.fixture(scope="session")
-def server(tmp_path_factory):
-    """Yields a DSN prefix `postgresql+psycopg://user@host:port` builder for a throwaway cluster."""
+@contextmanager
+def cluster():
+    """A throwaway PostgreSQL cluster; yields the DSN of its superuser."""
     if admin := os.environ.get("FARAVAR_TEST_ADMIN_DSN"):  # e.g. postgresql://postgres:x@localhost:5432/postgres
         yield admin
         return
@@ -40,6 +41,12 @@ def server(tmp_path_factory):
     finally:
         _as_postgres(str(bindir / "pg_ctl"), "-D", str(data), "-m", "immediate", "stop")
         shutil.rmtree(root, ignore_errors=True)
+
+
+@pytest.fixture(scope="session")
+def server():
+    with cluster() as dsn:
+        yield dsn
 
 
 def _db(admin: str, name: str, user: str | None = None) -> str:

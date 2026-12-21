@@ -226,10 +226,11 @@ def relation_history(id: UUID, ctx: Ctx = Context):
 def create_evidence(ctx: Ctx = Context, kind: str = Form(), title: str = Form(min_length=1), company_id: UUID | None = Form(None),
                     source: str | None = Form(None), description: str | None = Form(None), uri: str | None = Form(None),
                     captured_at: AwareDatetime | None = Form(None), entity_id: UUID | None = Form(None),
-                    process_def_id: UUID | None = Form(None), file: UploadFile | None = File(None)):
+                    process_def_id: UUID | None = Form(None), value_case_id: UUID | None = Form(None),
+                    file: UploadFile | None = File(None)):
     check(ctx, "evidence", "register", company_id)
     values = dict(kind=kind, title=title, company_id=company_id, source=source, description=description, uri=uri,
-                  captured_at=captured_at, entity_id=entity_id, process_def_id=process_def_id)
+                  captured_at=captured_at, entity_id=entity_id, process_def_id=process_def_id, value_case_id=value_case_id)
     if file and file.filename:
         values |= {"sha256": _store(file), "file_name": os.path.basename(file.filename)[:255], "media_type": file.content_type}
     return repo.insert_first(ctx, "evidence", values)
@@ -256,7 +257,7 @@ def _store(file: UploadFile) -> str:
     return digest.hexdigest()
 
 
-reads(router, "/evidence", "evidence", entity_id=UUID, process_def_id=UUID, company_id=UUID, kind=str)
+reads(router, "/evidence", "evidence", entity_id=UUID, process_def_id=UUID, value_case_id=UUID, company_id=UUID, kind=str)
 
 
 @router.get("/evidence/{id}/file")

@@ -64,7 +64,8 @@ CREATE TABLE evidence (LIKE ref_base INCLUDING ALL,
   kind text NOT NULL CHECK (kind IN ('document','measurement','photo','drawing','system_record','knowledge','lesson')),
   title text NOT NULL, uri text, sha256 text CHECK (sha256 ~ '^[0-9a-f]{64}$'), file_name text, media_type text,
   source text, captured_at timestamptz, description text,
-  entity_id uuid, process_def_id uuid);
+  entity_id uuid, process_def_id uuid, value_case_id uuid);
+CREATE INDEX ON evidence (value_case_id);
 
 CREATE TABLE attribute_claim (LIKE ref_base INCLUDING ALL,
   entity_id uuid NOT NULL, attribute_key text NOT NULL, value jsonb, unit text,
@@ -213,8 +214,8 @@ CREATE TABLE change_request (LIKE ref_base INCLUDING ALL,
 CALL setup_reference('company', false, '{}', '{}', false);
 CALL setup_reference('rule_config', false, '{key}', '{}', false);
 CALL setup_reference('entity', false, '{ontological_kind}');
-CALL setup_reference('evidence', true, '{kind,title,uri,sha256,file_name,media_type,source,captured_at,description,entity_id,process_def_id}',
-  '{"entity_id":"entity","process_def_id":"process_def"}');
+CALL setup_reference('evidence', true, '{kind,title,uri,sha256,file_name,media_type,source,captured_at,description,entity_id,process_def_id,value_case_id}',
+  '{"entity_id":"entity","process_def_id":"process_def","value_case_id":"value_case"}');
 CALL setup_reference('taxonomy_concept', false, '{level}');
 CALL setup_reference('taxonomy_edge', false, '{parent_concept_id,child_concept_id}',
   '{"parent_concept_id":"taxonomy_concept","child_concept_id":"taxonomy_concept"}');
